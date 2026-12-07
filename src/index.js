@@ -1,8 +1,12 @@
+// بيتنا — السيرفر: بيانات مشتركة + تنبيهات تلقائية على تليجرام
+
 const KEYS = ["meals", "plan", "budget", "spend", "people", "times"];
 const TZ = "Africa/Cairo";
 const DAYS = ["الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
 const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
                 "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+
+/* ---------- أدوات ---------- */
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
@@ -37,6 +41,7 @@ async function writeKey(db, k, value) {
     .run();
 }
 
+// الوقت المحلي في القاهرة — بيتعامل مع التوقيت الصيفي لوحده
 function cairoNow() {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: TZ,
@@ -69,12 +74,14 @@ function toMinutes(hhmm) {
   return h * 60 + m;
 }
 
+/* ---------- نص الرسالة ---------- */
+
 function buildMessage(state, todayStr, appUrl) {
   const plan = state.plan || {};
   const dates = Object.keys(plan).filter(k => k >= todayStr).sort();
 
   if (!dates.length) {
-    return "🍽️ لسه مفيش أكل محدد.\n\nافتحوا الأبليكيشن وحددوا أكل بكرة:\n" + appUrl;
+    return "🍽️ لسه مفيش أكل محدد.\n\nافتحوا الأبليكيشن وحددوا أكل بكرة.";
   }
 
   const date = dates[0];
@@ -97,6 +104,7 @@ function buildMessage(state, todayStr, appUrl) {
 
   if (p.note) { lines.push(""); lines.push("📝 " + p.note); }
 
+  // المصروف
   const month = todayStr.slice(0, 7);
   const b = (state.budget || {})[month] || {};
   const total = Number(b.total || 0) + Number(b.carry || 0);
@@ -109,9 +117,6 @@ function buildMessage(state, todayStr, appUrl) {
   }
 
   if (p.by) { lines.push(""); lines.push("— حددها " + p.by); }
-
-  lines.push("");
-  lines.push(appUrl);
 
   return lines.join("\n");
 }
@@ -132,6 +137,8 @@ async function sendTelegram(env, text) {
   try { body = await r.json(); } catch (e) { body = null; }
   return { ok: r.ok && body && body.ok === true, status: r.status, body };
 }
+
+/* ---------- التنبيه المجدول ---------- */
 
 async function runNotifications(env, appUrl, force) {
   await init(env.DB);
@@ -162,6 +169,7 @@ async function runNotifications(env, appUrl, force) {
   if (res.ok && !force) {
     const next = {};
     next[now.date] = doneToday.concat(due);
+    // سيب النهاردة وإمبارح بس
     for (const d of Object.keys(sent)) {
       if (d >= now.date) continue;
       const diffDays = (new Date(now.date) - new Date(d)) / 86400000;
@@ -173,14 +181,17 @@ async function runNotifications(env, appUrl, force) {
   return { sent: res.ok ? due.length : 0, result: res, at: now };
 }
 
+/* ---------- نقطة الدخول ---------- */
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     if (!env.DB) return json({ error: "no-db" }, 500);
 
-    const appUrl = env.APP_URL || url.origin;
+    const appUrl = url.origin;
 
+    // تجربة الإرسال يدوي: /api/notify-now?key=...
     if (url.pathname === "/api/notify-now") {
       const key = env.HOME_CODE || env.TELEGRAM_CHAT || "";
       if (!key || url.searchParams.get("key") !== String(key)) {
@@ -196,6 +207,11 @@ export default {
     }
 
     await init(env.DB);
+
+    if (url.pathname === "/api/send-now" && request.method === "POST") {
+      const out = await runNotifications(env, appUrl, true);
+      return json({ ok: !!(out.result && out.result.ok), result: out.result });
+    }
 
     if (url.pathname === "/api/state" && request.method === "GET") {
       const cur = await readAll(env.DB);
