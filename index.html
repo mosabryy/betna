@@ -39,7 +39,11 @@
   .logo{width:38px;height:38px;border-radius:11px;background:var(--acc);display:grid;place-items:center;flex:none}
   .brand h1{font-size:19px}
   .brand p{margin:0;font-size:12px;color:var(--mut)}
-  .net{margin-inline-start:auto;font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;background:var(--ok-s);color:var(--ok);flex:none}
+  .net{margin-inline-start:auto;display:inline-flex;align-items:center;gap:5px;font-family:inherit;font-size:10.5px;font-weight:700;padding:6px 10px;border-radius:999px;white-space:nowrap;background:var(--ok-s);color:var(--ok);flex:none;border:none;cursor:pointer}
+  .net svg{width:12px;height:12px;flex:none}
+  .net:active{opacity:.55}
+  .net.spin svg{animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(-360deg)}}
   .net.off{background:var(--acc-s);color:var(--acc)}
   .net.wait{background:var(--line);color:var(--mut)}
 </style>
@@ -50,7 +54,7 @@
       <h1>بيتنا</h1>
       <p>الأكل، الناقص، والمصروف — في مكان واحد</p>
     </div>
-    <span id="net" class="net wait">…</span>
+    <button id="net" class="net wait" type="button" title="تحديث الأبليكيشن" aria-label="تحديث الأبليكيشن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.5 3.5V9H15"/></svg><span id="netTxt">…</span></button>
   </div>
 </header>
 
@@ -138,14 +142,21 @@
   .chk.yes{background:var(--ok-s);border-color:var(--ok)}
   .chk span{font-weight:600}
   .chk em{margin-inline-start:auto;font-style:normal;font-size:12px;color:var(--mut)}
+  .in.dt{direction:ltr;text-align:center;min-height:46px;-webkit-appearance:none;appearance:none}
 </style>
 <section id="v-plan" class="view wrap">
   <div class="sec-t"><h2>أكل أنهي يوم؟</h2></div>
   <div class="card big">
-    <div class="row">
-      <div style="flex:1"><label class="lbl">التاريخ</label><input class="in" type="date" id="pDate"></div>
-      <div style="flex:1"><label class="lbl">مين بيحدد</label><input class="in" id="pBy" placeholder="اسمك"></div>
+    <label class="lbl">الأكل ده لأنهي يوم</label>
+    <div class="chips" id="dChips">
+      <button type="button" class="chip" data-d="0">النهاردة</button>
+      <button type="button" class="chip on" data-d="1">بكرة</button>
+      <button type="button" class="chip" data-d="x">يوم تاني</button>
     </div>
+    <input class="in dt" type="date" id="pDate" style="margin-top:9px;display:none">
+    <p class="mut" id="dLbl" style="font-size:12.5px;margin:8px 0 0"></p>
+    <label class="lbl" style="margin-top:14px">مين بيحدد</label>
+    <input class="in" id="pBy" placeholder="اسمك">
     <label class="lbl" style="margin-top:14px">اختار من الأكلات المحفوظة</label>
     <div class="chips" id="pChips"></div>
     <label class="lbl" style="margin-top:14px">أو اكتب أكلة من دماغك</label>
@@ -300,7 +311,11 @@
   function hdr(){ var h={"content-type":"application/json"}, c=getCode(); if(c) h["x-home-code"]=c; return h }
   function busy(){ var a=document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) }
 
-  function setNet(cls,txt){ var n=$("#net"); if(!n) return; n.className="net "+cls; n.textContent=txt }
+  function setNet(cls,txt){
+    var n=$("#net"); if(!n) return;
+    n.className="net "+cls;
+    var t=$("#netTxt"); if(t) t.textContent=txt;
+  }
 
   function applyState(res){
     if(!res || !res.state) return false;
@@ -426,6 +441,15 @@
   }
   function renderMsg(){ $("#msgOut").textContent=msgText(); }
 
+  /* الشريط نفسه زرار تحديث — مهم على الآيفون لأن مفيش سحب لتحت */
+  $("#net").onclick=function(){
+    var n=$("#net"), t=$("#netTxt");
+    n.classList.add("spin"); if(t) t.textContent="بيحدّث…";
+    setTimeout(function(){
+      location.replace(location.pathname+"?r="+Date.now()+location.hash);
+    },150);
+  };
+
   $("#sendNow").onclick=function(){
     var b=$("#sendNow"), label="ابعت دلوقتي للجروب";
     b.disabled=true; b.textContent="بيبعت…";
@@ -517,6 +541,24 @@
       x.onclick=function(e){e.preventDefault();pNeeds.splice(+x.dataset.rm,1);renderNeeds()};
     });
   }
+  function setDate(v){
+    $("#pDate").value=v;
+    var extra = v===today()?" · النهاردة" : v===tomorrow()?" · بكرة" : "";
+    $("#dLbl").textContent=nice(v)+extra;
+  }
+  function dMode(m){
+    Array.prototype.forEach.call($("#dChips").children,function(b){ b.classList.toggle("on",b.dataset.d===m) });
+    $("#pDate").style.display = m==="x" ? "" : "none";
+  }
+  $("#dChips").onclick=function(e){
+    var b=e.target.closest("[data-d]"); if(!b) return;
+    var m=b.dataset.d; dMode(m);
+    if(m==="0") setDate(today());
+    else if(m==="1") setDate(tomorrow());
+    else { try{ $("#pDate").showPicker ? $("#pDate").showPicker() : $("#pDate").focus() }catch(err){ $("#pDate").focus() } }
+  };
+  $("#pDate").onchange=function(){ if(this.value) setDate(this.value) };
+
   $("#pExtraAdd").onclick=function(){
     var v=$("#pExtra").value.trim(); if(!v){return}
     pNeeds.push({n:v,q:"",have:false}); $("#pExtra").value=""; renderNeeds();
@@ -665,7 +707,7 @@
   });
 
   function renderAll(){renderMeals();renderPlanChips();renderNeeds();renderPlanList();renderMoney();renderAlerts();renderHome()}
-  $("#pDate").value=tomorrow();
+  dMode("1"); setDate(tomorrow());
   ingRows(2);
   renderAll();
   var h0=location.hash.slice(1);
