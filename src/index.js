@@ -67,6 +67,12 @@ function fmt(n) {
   return (Math.round(Number(n) * 100) / 100).toLocaleString("en-US");
 }
 
+function publicState(state) {
+  const out = {};
+  for (const k of KEYS) if (k in state) out[k] = state[k];
+  return out;
+}
+
 function toMinutes(hhmm) {
   const a = String(hhmm).split(":");
   const h = Number(a[0]), m = Number(a[1]);
@@ -121,8 +127,8 @@ function buildMessage(state, todayStr, appUrl) {
   return lines.join("\n");
 }
 
-async function sendTelegram(env, text) {
-  const token = env.TELEGRAM_TOKEN, chat = env.TELEGRAM_CHAT;
+async function sendTelegram(env, chat, text) {
+  const token = env.TELEGRAM_TOKEN;
   if (!token || !chat) return { ok: false, error: "تليجرام مش متظبط" };
   const r = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
     method: "POST",
@@ -164,7 +170,18 @@ async function runNotifications(env, appUrl, force) {
   if (!due.length) return { sent: 0, at: now };
 
   const text = buildMessage(cur.state, now.date, appUrl);
-  const res = await sendTelegram(env, text);
+
+  // رقم الجروب: المحفوظ (لو الجروب اتحوّل قبل كده) وإلا اللي في الإعدادات
+  let chatId = cur.state.chat || env.TELEGRAM_CHAT;
+  let res = await sendTelegram(env, chatId, text);
+
+  // تليجرام بيرد بالرقم الجديد لما الجروب يتحوّل لسوبرجروب — نحفظه ونعيد الإرسال
+  const moved = res && res.body && res.body.parameters && res.body.parameters.migrate_to_chat_id;
+  if (!res.ok && moved) {
+    chatId = String(moved);
+    await writeKey(env.DB, "chat", chatId);
+    res = await sendTelegram(env, chatId, text);
+  }
 
   if (res.ok && !force) {
     const next = {};
@@ -215,7 +232,7 @@ export default {
 
     if (url.pathname === "/api/state" && request.method === "GET") {
       const cur = await readAll(env.DB);
-      return json({ state: cur.state, ts: cur.ts, locked: !!code });
+      return json({ state: publicState(cur.state), ts: cur.ts, locked: !!code });
     }
 
     if (url.pathname === "/api/state" && request.method === "POST") {
@@ -243,7 +260,7 @@ export default {
 
       if (writes.length) await env.DB.batch(writes);
       const out = await readAll(env.DB);
-      return json({ state: out.state, ts: out.ts, saved: writes.length });
+      return json({ state: publicState(out.state), ts: out.ts, saved: writes.length });
     }
 
     return json({ error: "not-found" }, 404);
