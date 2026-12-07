@@ -39,6 +39,9 @@
   .logo{width:38px;height:38px;border-radius:11px;background:var(--acc);display:grid;place-items:center;flex:none}
   .brand h1{font-size:19px}
   .brand p{margin:0;font-size:12px;color:var(--mut)}
+  .net{margin-inline-start:auto;font-size:10.5px;font-weight:700;padding:4px 9px;border-radius:999px;white-space:nowrap;background:var(--ok-s);color:var(--ok);flex:none}
+  .net.off{background:var(--acc-s);color:var(--acc)}
+  .net.wait{background:var(--line);color:var(--mut)}
 </style>
 <header class="wrap">
   <div class="brand">
@@ -47,6 +50,7 @@
       <h1>بيتنا</h1>
       <p>الأكل، الناقص، والمصروف — في مكان واحد</p>
     </div>
+    <span id="net" class="net wait">…</span>
   </div>
 </header>
 
@@ -242,7 +246,13 @@
   </div>
   <div class="sec-t"><h2>بياناتي</h2></div>
   <div class="card big">
-    <p class="mut" style="font-size:12.5px;margin:0 0 11px">كل اللي بتكتبه محفوظ على الموبايل ده بس. انسخ نسخة احتياطية أو ارجّعها هنا.</p>
+    <p class="mut" style="font-size:12.5px;margin:0 0 11px">البيانات مشتركة بين كل اللي فاتحين الأبليكيشن. نسخة احتياطية على الموبايل موجودة برضه لو النت قطع.</p>
+    <label class="lbl">كود البيت</label>
+    <div class="row">
+      <input class="in" id="codeIn" placeholder="سيبها فاضية لو مفيش كود" style="flex:1">
+      <button class="btn g" id="codeSave">حفظ</button>
+    </div>
+    <p class="mut" style="font-size:11.5px;margin:8px 0 14px">لو فعّلت كود على السيرفر، كل واحد في البيت يكتبه هنا مرة واحدة.</p>
     <div class="row">
       <button class="btn g" id="expBtn" style="flex:1">نسخ بياناتي</button>
       <button class="btn g" id="impBtn" style="flex:1">استرجاع</button>
@@ -286,15 +296,66 @@
 <script>
 (function(){
   "use strict";
-  var KEY="betna.v1";
+  var KEY="betna.v1", CODEKEY="betna.code";
   var D={meals:[],plan:{},budget:{},spend:[],people:[],times:[]};
+  var baseTs={}, syncT=null, pending=false, firstPull=true;
 
-  /* ---- Store: النهاردة محلي. بعد الربط بالسيرفر تتغير دالتين بس هنا ---- */
   var Store={
     load:function(){ try{var r=localStorage.getItem(KEY); if(r){var o=JSON.parse(r); for(var k in D) if(o[k]!=null) D[k]=o[k];}}catch(e){} },
-    save:function(){ try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){} }
+    cache:function(){ try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){} },
+    save:function(){ Store.cache(); pending=true; clearTimeout(syncT); syncT=setTimeout(push,600); }
   };
   Store.load();
+
+  /* ---- المزامنة مع السيرفر ---- */
+  function getCode(){ try{return localStorage.getItem(CODEKEY)||""}catch(e){return ""} }
+  function hdr(){ var h={"content-type":"application/json"}, c=getCode(); if(c) h["x-home-code"]=c; return h }
+  function busy(){ var a=document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) }
+
+  function setNet(cls,txt){ var n=$("#net"); if(!n) return; n.className="net "+cls; n.textContent=txt }
+
+  function applyState(res){
+    if(!res || !res.state) return false;
+    var ch=false;
+    for(var k in D){
+      if(res.state[k]==null) continue;
+      if(JSON.stringify(D[k])!==JSON.stringify(res.state[k])){ D[k]=res.state[k]; ch=true }
+    }
+    baseTs=res.ts||{};
+    if(ch) Store.cache();
+    return ch;
+  }
+
+  function after(j){
+    if(!j) return;
+    var ch=applyState(j);
+    setNet("","مشترك");
+    if((ch||firstPull) && !busy()){ firstPull=false; renderAll() }
+    firstPull=false;
+  }
+
+  function pull(){
+    return fetch("/api/state",{headers:hdr(),cache:"no-store"})
+      .then(function(r){
+        if(r.status===401){ setNet("off","الكود غلط"); return null }
+        if(!r.ok) throw 0;
+        return r.json();
+      }).then(after)
+      .catch(function(){ setNet("off","مش متصل") });
+  }
+
+  function push(){
+    if(!pending) return;
+    pending=false;
+    setNet("wait","بيحفظ…");
+    return fetch("/api/state",{method:"POST",headers:hdr(),body:JSON.stringify({state:D,base:baseTs})})
+      .then(function(r){
+        if(r.status===401){ setNet("off","الكود غلط"); return null }
+        if(!r.ok) throw 0;
+        return r.json();
+      }).then(after)
+      .catch(function(){ pending=true; setNet("off","مش متصل") });
+  }
 
   var $=function(s){return document.querySelector(s)};
   var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
@@ -596,6 +657,10 @@
       x.onclick=function(){D.times=D.times.filter(function(t){return t!==x.dataset.dt});Store.save();renderAlerts()};
     });
   }
+  $("#codeSave").onclick=function(){
+    try{ localStorage.setItem(CODEKEY,$("#codeIn").value.trim()) }catch(e){}
+    firstPull=true; pull(); toast("اتحفظ ✓");
+  };
   $("#expBtn").onclick=function(){
     var t=JSON.stringify(D);
     if(navigator.clipboard&&navigator.clipboard.writeText)
@@ -633,6 +698,10 @@
   renderAll();
   var h0=location.hash.slice(1);
   go(["home","plan","meals","money","alerts"].indexOf(h0)>=0?h0:"home");
+  try{ $("#codeIn").value=getCode() }catch(e){}
+  pull();
+  setInterval(function(){ if(!document.hidden && !pending) pull() },15000);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) pull() });
 })();
 </script>
 </body>
