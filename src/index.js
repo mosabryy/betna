@@ -1,4 +1,8 @@
 const KEYS = ["meals", "plan", "budget", "spend", "people", "times"];
+const TZ = "Africa/Cairo";
+const DAYS = ["الأحد", "الاتنين", "التلات", "الأربع", "الخميس", "الجمعة", "السبت"];
+const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
+                "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
@@ -26,11 +30,165 @@ async function readAll(db) {
   return { state, ts };
 }
 
+async function writeKey(db, k, value) {
+  await db
+    .prepare("INSERT INTO store (k,v,t) VALUES (?1,?2,?3) ON CONFLICT(k) DO UPDATE SET v=?2, t=?3")
+    .bind(k, JSON.stringify(value), Date.now())
+    .run();
+}
+
+function cairoNow() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false
+  }).formatToParts(new Date());
+  const p = {};
+  for (const x of parts) p[x.type] = x.value;
+  const hour = Number(p.hour) % 24;
+  return {
+    date: p.year + "-" + p.month + "-" + p.day,
+    minutes: hour * 60 + Number(p.minute)
+  };
+}
+
+function niceDate(iso) {
+  const a = iso.split("-");
+  const d = new Date(Date.UTC(+a[0], +a[1] - 1, +a[2]));
+  return DAYS[d.getUTCDay()] + " " + (+a[2]) + " " + MONTHS[+a[1] - 1];
+}
+
+function fmt(n) {
+  return (Math.round(Number(n) * 100) / 100).toLocaleString("en-US");
+}
+
+function toMinutes(hhmm) {
+  const a = String(hhmm).split(":");
+  const h = Number(a[0]), m = Number(a[1]);
+  if (!isFinite(h) || !isFinite(m)) return null;
+  return h * 60 + m;
+}
+
+function buildMessage(state, todayStr, appUrl) {
+  const plan = state.plan || {};
+  const dates = Object.keys(plan).filter(k => k >= todayStr).sort();
+
+  if (!dates.length) {
+    return "🍽️ لسه مفيش أكل محدد.\n\nافتحوا الأبليكيشن وحددوا أكل بكرة:\n" + appUrl;
+  }
+
+  const date = dates[0];
+  const p = plan[date] || {};
+  const need = Array.isArray(p.need) ? p.need : [];
+  const missing = need.filter(n => !n.have);
+  const when = date === todayStr ? "النهاردة" : "بكرة";
+  const lines = [];
+
+  lines.push("🍽️ أكل " + when + " (" + niceDate(date) + "): " + (p.name || "—"));
+
+  if (missing.length) {
+    lines.push("");
+    lines.push("🛒 الناقص من البيت:");
+    for (const n of missing) lines.push("• " + n.n + (n.q ? " — " + n.q : ""));
+  } else {
+    lines.push("");
+    lines.push("✅ كل حاجة موجودة، مش ناقص حاجة.");
+  }
+
+  if (p.note) { lines.push(""); lines.push("📝 " + p.note); }
+
+  const month = todayStr.slice(0, 7);
+  const b = (state.budget || {})[month] || {};
+  const total = Number(b.total || 0) + Number(b.carry || 0);
+  if (total > 0) {
+    const spent = (state.spend || [])
+      .filter(s => s.month === month)
+      .reduce((a, s) => a + Number(s.amount || 0), 0);
+    lines.push("");
+    lines.push("💰 فاضل من مصروف الشهر: " + fmt(total - spent) + " ج");
+  }
+
+  if (p.by) { lines.push(""); lines.push("— حددها " + p.by); }
+
+  lines.push("");
+  lines.push(appUrl);
+
+  return lines.join("\n");
+}
+
+async function sendTelegram(env, text) {
+  const token = env.TELEGRAM_TOKEN, chat = env.TELEGRAM_CHAT;
+  if (!token || !chat) return { ok: false, error: "تليجرام مش متظبط" };
+  const r = await fetch("https://api.telegram.org/bot" + token + "/sendMessage", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      chat_id: chat,
+      text,
+      disable_web_page_preview: true
+    })
+  });
+  let body = null;
+  try { body = await r.json(); } catch (e) { body = null; }
+  return { ok: r.ok && body && body.ok === true, status: r.status, body };
+}
+
+async function runNotifications(env, appUrl, force) {
+  await init(env.DB);
+  const cur = await readAll(env.DB);
+  const now = cairoNow();
+
+  const times = Array.isArray(cur.state.times) ? cur.state.times : [];
+  const sent = (cur.state.sent && typeof cur.state.sent === "object") ? cur.state.sent : {};
+  const doneToday = Array.isArray(sent[now.date]) ? sent[now.date] : [];
+
+  let due = [];
+  if (force) {
+    due = ["manual"];
+  } else {
+    for (const t of times) {
+      const m = toMinutes(t);
+      if (m === null) continue;
+      const diff = now.minutes - m;
+      if (diff >= 0 && diff < 12 && doneToday.indexOf(t) < 0) due.push(t);
+    }
+  }
+
+  if (!due.length) return { sent: 0, at: now };
+
+  const text = buildMessage(cur.state, now.date, appUrl);
+  const res = await sendTelegram(env, text);
+
+  if (res.ok && !force) {
+    const next = {};
+    next[now.date] = doneToday.concat(due);
+    for (const d of Object.keys(sent)) {
+      if (d >= now.date) continue;
+      const diffDays = (new Date(now.date) - new Date(d)) / 86400000;
+      if (diffDays <= 1) next[d] = sent[d];
+    }
+    await writeKey(env.DB, "sent", next);
+  }
+
+  return { sent: res.ok ? due.length : 0, result: res, at: now };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     if (!env.DB) return json({ error: "no-db" }, 500);
+
+    const appUrl = env.APP_URL || url.origin;
+
+    if (url.pathname === "/api/notify-now") {
+      const key = env.HOME_CODE || env.TELEGRAM_CHAT || "";
+      if (!key || url.searchParams.get("key") !== String(key)) {
+        return json({ error: "bad-key" }, 401);
+      }
+      const out = await runNotifications(env, appUrl, true);
+      return json(out);
+    }
 
     const code = env.HOME_CODE || "";
     if (code && request.headers.get("x-home-code") !== code) {
@@ -73,5 +231,10 @@ export default {
     }
 
     return json({ error: "not-found" }, 404);
+  },
+
+  async scheduled(event, env, ctx) {
+    const appUrl = env.APP_URL || "https://betna.mosabry.workers.dev";
+    ctx.waitUntil(runNotifications(env, appUrl, false));
   }
 };
