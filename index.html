@@ -100,11 +100,8 @@
   <div class="sec-t"><h2>الرسالة الجاهزة للعيلة</h2></div>
   <div class="card big">
     <pre id="msgOut" style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.85;color:var(--ink)"></pre>
-    <div class="row" style="margin-top:12px">
-      <button class="btn" style="flex:1" id="copyMsg">نسخ الرسالة</button>
-      <button class="btn g" id="waOpen">فتح واتساب</button>
-    </div>
-    <p class="mut" style="font-size:11.5px;margin:9px 0 0">دلوقتي بتنسخها وتلزّقها في جروب العيلة. بعد خطوة التشغيل التلقائي هي اللي بتتبعت لوحدها في المواعيد اللي إنت حددتها.</p>
+    <button class="btn" id="sendNow" style="width:100%;margin-top:12px">ابعت دلوقتي للجروب</button>
+    <p class="mut" style="font-size:11.5px;margin:9px 0 0">الرسالة دي بتتبعت لوحدها في المواعيد اللي في تاب «التنبيهات». الزرار ده لو عايز تبعتها حالاً.</p>
   </div>
 </section>
 
@@ -226,15 +223,6 @@
   .note{padding:14px;background:var(--acc-s);border:1px solid var(--line);border-radius:var(--r);font-size:13px;line-height:1.8}
 </style>
 <section id="v-alerts" class="view wrap">
-  <div class="sec-t"><h2>أفراد البيت</h2><span class="mut" style="font-size:12px" id="perCount"></span></div>
-  <div class="card big">
-    <div class="row">
-      <input class="in" id="nName" placeholder="الاسم" style="flex:1">
-      <input class="in" id="nPhone" placeholder="01xxxxxxxxx" inputmode="tel" style="flex:1;direction:ltr">
-    </div>
-    <button class="btn" id="nSave" style="width:100%;margin-top:11px">ضيف فرد</button>
-  </div>
-  <div id="perBox" style="margin-top:12px"></div>
   <div class="sec-t"><h2>مواعيد التنبيه</h2></div>
   <div class="card big">
     <div id="tmBox" style="margin-bottom:10px"></div>
@@ -242,7 +230,7 @@
       <input class="in" type="time" id="tNew" style="flex:1;direction:ltr">
       <button class="btn" id="tAdd">ضيف ميعاد</button>
     </div>
-    <p class="mut" style="font-size:12px;margin:10px 0 0">المواعيد دي هي اللي التنبيه بيتبعت فيها لكل أفراد البيت بعد ما نشغّل الإرسال التلقائي.</p>
+    <p class="mut" style="font-size:12px;margin:10px 0 0">في كل ميعاد من دول، الرسالة بتنزل لوحدها في جروب العيلة على تليجرام — مرة واحدة بس في اليوم لكل ميعاد.</p>
   </div>
   <div class="sec-t"><h2>بياناتي</h2></div>
   <div class="card big">
@@ -279,7 +267,7 @@
 <footer>
   <i></i>
   <span>فكرة وتنفيذ</span>
-  <b>محمد صبري</b>
+  <b>محمد صبري ربنا يحرصه</b>
 </footer>
 
 <nav>
@@ -438,17 +426,14 @@
   }
   function renderMsg(){ $("#msgOut").textContent=msgText(); }
 
-  $("#copyMsg").onclick=function(){
-    var t=msgText();
-    if(navigator.clipboard&&navigator.clipboard.writeText){
-      navigator.clipboard.writeText(t).then(function(){toast("اتنسخت ✓")},function(){toast("منفعش — اعمل تحديد بإيدك")});
-    }else toast("منفعش — اعمل تحديد بإيدك");
-  };
-  $("#waOpen").onclick=function(){
-    var a=document.createElement("a");
-    a.href="https://wa.me/?text="+encodeURIComponent(msgText());
-    a.target="_blank"; a.rel="noopener";
-    document.body.appendChild(a); a.click(); a.remove();
+  $("#sendNow").onclick=function(){
+    var b=$("#sendNow"), label="ابعت دلوقتي للجروب";
+    b.disabled=true; b.textContent="بيبعت…";
+    fetch("/api/send-now",{method:"POST",headers:hdr()})
+      .then(function(r){ return r.json() })
+      .then(function(j){ toast(j&&j.ok ? "اتبعتت للجروب ✓" : "مانفعش — راجع إعدادات تليجرام") })
+      .catch(function(){ toast("مفيش نت") })
+      .then(function(){ b.disabled=false; b.textContent=label });
   };
 
   /* ================= MEALS ================= */
@@ -632,24 +617,11 @@
   }
 
   /* ================= ALERTS ================= */
-  $("#nSave").onclick=function(){
-    var n=$("#nName").value.trim(); if(!n){toast("اكتب الاسم");return}
-    D.people.push({id:uid(),name:n,phone:$("#nPhone").value.trim()});
-    Store.save(); $("#nName").value="";$("#nPhone").value=""; renderAlerts(); toast("اتضاف ✓");
-  };
   $("#tAdd").onclick=function(){
     var v=$("#tNew").value; if(!v)return;
     if(D.times.indexOf(v)<0){D.times.push(v);D.times.sort();Store.save();renderAlerts();toast("اتضاف ✓")}
   };
   function renderAlerts(){
-    $("#perCount").textContent=D.people.length?D.people.length+" فرد":"";
-    var b=$("#perBox");
-    b.innerHTML=D.people.length?D.people.map(function(p){
-      return '<div class="card per"><div><b>'+esc(p.name)+'</b>'+(p.phone?'<div class="ph">'+esc(p.phone)+'</div>':'')+'</div><button class="x" style="margin-inline-start:auto" data-dper="'+p.id+'">✕</button></div>';
-    }).join(""):'<div class="card empty">ضيف أفراد البيت — دول اللي التنبيه هيوصلهم.</div>';
-    Array.prototype.forEach.call(b.querySelectorAll("[data-dper]"),function(x){
-      x.onclick=function(){D.people=D.people.filter(function(p){return p.id!==x.dataset.dper});Store.save();renderAlerts()};
-    });
     $("#tmBox").innerHTML=D.times.length?D.times.map(function(t){
       return '<span class="tm">'+esc(t)+' <button data-dt="'+esc(t)+'">✕</button></span>';
     }).join(""):'<span class="mut" style="font-size:12.5px">مفيش مواعيد.</span>';
