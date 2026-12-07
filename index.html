@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بيتنا — الأكل والمصروف</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<meta name="theme-color" content="#f7f2ea" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#141110" media="(prefers-color-scheme:dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="بيتنا">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f7f2ea;--card:#fff;--ink:#2a231e;--mut:#8b8077;--line:#e7dccd;--acc:#c0552e;--acc-s:#fbeee7;--ok:#55734d;--ok-s:#eef3eb;--warn:#b2851f;--r:16px;--sh:0 1px 2px rgba(42,35,30,.05),0 8px 24px -12px rgba(42,35,30,.14)}
+  @media (prefers-color-scheme:dark){:root{--bg:#141110;--card:#201b18;--ink:#efe7de;--mut:#9a8e84;--line:#342b25;--acc:#e07a4e;--acc-s:#2e1d15;--ok:#8aa880;--ok-s:#1b2318;--warn:#d6a53a;--sh:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6)}}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,system-ui,sans-serif;font-size:15px;line-height:1.6;padding-bottom:84px}
+  h1,h2,h3{margin:0;line-height:1.3;font-weight:800}
+  button,input,select,textarea{font:inherit;color:inherit}
+  input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .wrap{max-width:560px;margin:0 auto;padding:0 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+  .mut{color:var(--mut)}
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+  header.wrap{padding-top:44px;padding-bottom:14px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:38px;height:38px;border-radius:11px;background:var(--acc);display:grid;place-items:center;flex:none}
+  .brand h1{font-size:19px}
+  .brand p{margin:0;font-size:12px;color:var(--mut)}
+</style>
+<header class="wrap">
+  <div class="brand">
+    <div class="logo"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-6h6v6"/></svg></div>
+    <div>
+      <h1>بيتنا</h1>
+      <p>الأكل، الناقص، والمصروف — في مكان واحد</p>
+    </div>
+  </div>
+</header>
+
+<style>
+  .view{display:none}.view.on{display:block}
+  .sec-t{display:flex;align-items:center;justify-content:space-between;margin:20px 2px 9px}
+  .sec-t h2{font-size:15px}
+  .pill{font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--acc-s);color:var(--acc);border:none}
+  .big{padding:16px}
+  .lbl{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:0 0 5px}
+  .in{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg);outline:none}
+  .in:focus{border-color:var(--acc)}
+  .row{display:flex;gap:8px}
+  .row>*{min-width:0}
+  .btn{border:none;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer;background:var(--acc);color:#fff}
+  .btn.g{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .btn.ok{background:var(--ok)}
+  .btn:active{transform:scale(.985)}
+  .btn.sm{padding:7px 11px;font-size:13px;border-radius:9px}
+  .x{background:none;border:none;color:var(--mut);cursor:pointer;padding:4px 6px;font-size:16px;line-height:1}
+  .empty{text-align:center;padding:26px 16px;color:var(--mut);font-size:13.5px}
+</style>
+
+<!-- ============ HOME ============ -->
+<style>
+  .hero{padding:17px;margin-top:4px}
+  .hero .day{font-size:12px;font-weight:700;color:var(--acc)}
+  .hero .dish{font-size:25px;font-weight:800;margin:3px 0 2px}
+  .hero .who{font-size:12px;color:var(--mut)}
+  .need{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+  .need h3{font-size:12.5px;color:var(--mut);margin-bottom:7px}
+  .need ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+  .need li{background:var(--acc-s);color:var(--acc);font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:9px}
+  .need li.have{background:var(--ok-s);color:var(--ok)}
+  .mon{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;margin-top:10px}
+  .mon div{padding:12px 10px;text-align:center}
+  .mon b{display:block;font-size:17px;font-weight:800}
+  .mon span{font-size:11px;color:var(--mut)}
+  .bar{height:7px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:10px}
+  .bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
+  .bar i.hot{background:var(--acc)}
+</style>
+<section id="v-home" class="view on wrap">
+  <div class="card hero" id="heroBox"></div>
+  <div class="sec-t"><h2>مصروف الشهر</h2><button class="pill" data-go="money">تفاصيل</button></div>
+  <div class="mon" id="monBox"></div>
+  <div class="sec-t"><h2>الرسالة الجاهزة للعيلة</h2></div>
+  <div class="card big">
+    <pre id="msgOut" style="margin:0;white-space:pre-wrap;font-family:inherit;font-size:13.5px;line-height:1.85;color:var(--ink)"></pre>
+    <div class="row" style="margin-top:12px">
+      <button class="btn" style="flex:1" id="copyMsg">نسخ الرسالة</button>
+      <button class="btn g" id="waOpen">فتح واتساب</button>
+    </div>
+    <p class="mut" style="font-size:11.5px;margin:9px 0 0">دلوقتي بتنسخها وتلزّقها في جروب العيلة. بعد خطوة التشغيل التلقائي هي اللي بتتبعت لوحدها في المواعيد اللي إنت حددتها.</p>
+  </div>
+</section>
+
+<!-- ============ MEALS ============ -->
+<style>
+  .meal{padding:13px 14px;margin-bottom:9px}
+  .meal .t{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .meal .t b{font-size:15.5px}
+  .meal .ing{margin-top:6px;font-size:12.5px;color:var(--mut)}
+  .ingrow{display:flex;gap:7px;margin-bottom:7px;align-items:center}
+  .ingrow .in{padding:9px 10px}
+</style>
+<section id="v-meals" class="view wrap">
+  <div class="sec-t"><h2>الأكلات اللي بناكلها</h2><span class="mut" style="font-size:12px" id="mealCount"></span></div>
+  <div class="card big">
+    <label class="lbl">اسم الأكلة</label>
+    <input class="in" id="mName" placeholder="مثال: محشي كرنب">
+    <label class="lbl" style="margin-top:13px">مكوناتها (الحاجات اللي بتتشرى)</label>
+    <div id="ingList"></div>
+    <button class="btn g sm" id="addIng">+ مكوّن تاني</button>
+    <button class="btn" id="saveMeal" style="width:100%;margin-top:13px">حفظ الأكلة</button>
+  </div>
+  <div class="sec-t"><h2>المحفوظة</h2><button class="pill" id="seedBtn">بيانات مثال</button></div>
+  <div id="mealsBox"></div>
+</section>
+
+<!-- ============ PLAN ============ -->
+<style>
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-size:13.5px;font-weight:600;cursor:pointer}
+  .chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chk{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin-bottom:7px;cursor:pointer;background:var(--bg)}
+  .chk input{width:19px;height:19px;accent-color:var(--ok);flex:none}
+  .chk.yes{background:var(--ok-s);border-color:var(--ok)}
+  .chk span{font-weight:600}
+  .chk em{margin-inline-start:auto;font-style:normal;font-size:12px;color:var(--mut)}
+</style>
+<section id="v-plan" class="view wrap">
+  <div class="sec-t"><h2>أكل أنهي يوم؟</h2></div>
+  <div class="card big">
+    <div class="row">
+      <div style="flex:1"><label class="lbl">التاريخ</label><input class="in" type="date" id="pDate"></div>
+      <div style="flex:1"><label class="lbl">مين بيحدد</label><input class="in" id="pBy" placeholder="اسمك"></div>
+    </div>
+    <label class="lbl" style="margin-top:14px">اختار من الأكلات المحفوظة</label>
+    <div class="chips" id="pChips"></div>
+    <label class="lbl" style="margin-top:14px">أو اكتب أكلة من دماغك</label>
+    <input class="in" id="pCustom" placeholder="مثال: فراخ بانيه + بطاطس">
+    <label class="lbl" style="margin-top:14px">الحاجات المطلوبة — علّم على اللي <b style="color:var(--ok)">موجود</b> في البيت</label>
+    <div id="pNeeds"></div>
+    <div class="row" style="margin-top:4px">
+      <input class="in" id="pExtra" placeholder="ضيف حاجة ناقصة تانية…" style="flex:1">
+      <button class="btn g" id="pExtraAdd">ضيف</button>
+    </div>
+    <label class="lbl" style="margin-top:14px">ملاحظة للعيلة (اختياري)</label>
+    <input class="in" id="pNote" placeholder="مثال: اللي ينزل يجيب الخضار من سوق الجمعة">
+    <button class="btn ok" id="savePlan" style="width:100%;margin-top:14px">احفظ خطة اليوم ده</button>
+  </div>
+  <div class="sec-t"><h2>الأيام الجاية</h2></div>
+  <div id="planBox"></div>
+</section>
+
+<!-- ============ MONEY ============ -->
+<style>
+  .sp{display:flex;align-items:center;gap:10px;padding:11px 13px;margin-bottom:7px}
+  .sp b{font-size:14.5px}
+  .sp .amt{margin-inline-start:auto;font-weight:800;color:var(--acc);white-space:nowrap}
+  .sp .meta{font-size:11.5px;color:var(--mut)}
+  .mnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .mnav b{flex:1;text-align:center;font-size:14px;font-weight:800}
+  .mnav button{width:38px;height:38px;border-radius:11px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;flex:none;display:grid;place-items:center;padding:0}
+  .mnav button:disabled{opacity:.3;cursor:default}
+  .carry{padding:13px 14px;margin-bottom:10px;background:var(--ok-s);border:1px solid var(--ok);border-radius:var(--r);font-size:13.5px;line-height:1.7}
+  .hist{display:flex;align-items:center;gap:10px;padding:11px 13px;margin-bottom:7px;cursor:pointer}
+  .hist b{font-size:14px}
+  .hist .meta{font-size:11.5px;color:var(--mut)}
+  .hist .lf{margin-inline-start:auto;font-weight:800;white-space:nowrap}
+</style>
+<section id="v-money" class="view wrap">
+  <div class="sec-t"><h2>مصروف الشهر</h2></div>
+  <div class="mnav">
+    <button id="mPrev" title="الشهر اللي قبله" aria-label="الشهر اللي قبله"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
+    <b id="monLbl"></b>
+    <button id="mNext" title="الشهر اللي بعده" aria-label="الشهر اللي بعده"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+  </div>
+  <div id="carryBox"></div>
+  <div class="card big">
+    <label class="lbl" id="bLbl">المبلغ اللي نزل أول الشهر</label>
+    <div class="row">
+      <input class="in" type="number" inputmode="decimal" id="bTotal" style="flex:1">
+      <button class="btn" id="bSave">تثبيت</button>
+    </div>
+    <div class="bar"><i id="bBar"></i></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0" id="bTxt"></p>
+  </div>
+  <div class="sec-t" id="addT"><h2>سجّل حاجة جبتها</h2></div>
+  <div class="card big" id="addBox">
+    <label class="lbl">جبنا إيه</label>
+    <input class="in" id="sItem" placeholder="مثال: لحمة + خضار">
+    <div class="row" style="margin-top:11px">
+      <div style="flex:1"><label class="lbl">بكام</label><input class="in" type="number" inputmode="decimal" id="sAmt"></div>
+      <div style="flex:1"><label class="lbl">مين جابها</label><input class="in" id="sBy" placeholder="اسمه"></div>
+    </div>
+    <button class="btn" id="sSave" style="width:100%;margin-top:13px">اخصم من المصروف</button>
+  </div>
+  <div class="sec-t"><h2>كل اللي اتصرف</h2><span class="mut" style="font-size:12px" id="spCount"></span></div>
+  <div id="spBox"></div>
+  <div class="sec-t"><h2>الشهور اللي فاتت</h2></div>
+  <div id="histBox"></div>
+</section>
+
+<!-- ============ ALERTS ============ -->
+<style>
+  .per{display:flex;align-items:center;gap:10px;padding:11px 13px;margin-bottom:7px}
+  .per b{font-size:14.5px}
+  .per .ph{font-size:12px;color:var(--mut);direction:ltr}
+  .tm{display:inline-flex;align-items:center;gap:6px;background:var(--acc-s);color:var(--acc);font-weight:700;font-size:13px;padding:7px 11px;border-radius:10px;margin:0 0 7px 7px;direction:ltr}
+  .tm button{background:none;border:none;color:var(--acc);cursor:pointer;padding:0;font-size:15px;line-height:1}
+  .note{padding:14px;background:var(--acc-s);border:1px solid var(--line);border-radius:var(--r);font-size:13px;line-height:1.8}
+</style>
+<section id="v-alerts" class="view wrap">
+  <div class="sec-t"><h2>أفراد البيت</h2><span class="mut" style="font-size:12px" id="perCount"></span></div>
+  <div class="card big">
+    <div class="row">
+      <input class="in" id="nName" placeholder="الاسم" style="flex:1">
+      <input class="in" id="nPhone" placeholder="01xxxxxxxxx" inputmode="tel" style="flex:1;direction:ltr">
+    </div>
+    <button class="btn" id="nSave" style="width:100%;margin-top:11px">ضيف فرد</button>
+  </div>
+  <div id="perBox" style="margin-top:12px"></div>
+  <div class="sec-t"><h2>مواعيد التنبيه</h2></div>
+  <div class="card big">
+    <div id="tmBox" style="margin-bottom:10px"></div>
+    <div class="row">
+      <input class="in" type="time" id="tNew" style="flex:1;direction:ltr">
+      <button class="btn" id="tAdd">ضيف ميعاد</button>
+    </div>
+    <p class="mut" style="font-size:12px;margin:10px 0 0">المواعيد دي هي اللي التنبيه بيتبعت فيها لكل أفراد البيت بعد ما نشغّل الإرسال التلقائي.</p>
+  </div>
+  <div class="sec-t"><h2>بياناتي</h2></div>
+  <div class="card big">
+    <p class="mut" style="font-size:12.5px;margin:0 0 11px">كل اللي بتكتبه محفوظ على الموبايل ده بس. انسخ نسخة احتياطية أو ارجّعها هنا.</p>
+    <div class="row">
+      <button class="btn g" id="expBtn" style="flex:1">نسخ بياناتي</button>
+      <button class="btn g" id="impBtn" style="flex:1">استرجاع</button>
+    </div>
+    <textarea class="in" id="impBox" rows="3" placeholder="الزق البيانات هنا واضغط استرجاع" style="margin-top:9px;display:none"></textarea>
+  </div>
+</section>
+
+<style>
+  nav{position:fixed;inset-inline:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:7px 0 max(7px,env(safe-area-inset-bottom));z-index:9}
+  nav .wrap{display:flex;gap:2px}
+  nav button{flex:1;background:none;border:none;padding:7px 2px;display:grid;gap:3px;justify-items:center;color:var(--mut);cursor:pointer;font-size:10.5px;font-weight:700;border-radius:11px}
+  nav button.on{color:var(--acc);background:var(--acc-s)}
+  .toast{position:fixed;inset-inline:0;bottom:84px;display:flex;justify-content:center;pointer-events:none;z-index:20}
+  .toast div{background:var(--ink);color:var(--bg);padding:10px 17px;border-radius:999px;font-size:13px;font-weight:700;opacity:0;transition:opacity .2s}
+  .toast div.on{opacity:1}
+</style>
+<style>
+  footer{text-align:center;padding:30px 16px 14px;line-height:1.9}
+  footer span{display:block;font-size:11px;color:var(--mut);letter-spacing:.02em}
+  footer b{display:block;font-size:13px;font-weight:800;color:var(--ink);margin-top:2px}
+  footer i{display:block;width:34px;height:2px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+</style>
+<footer>
+  <i></i>
+  <span>فكرة وتنفيذ</span>
+  <b>محمد صبري</b>
+</footer>
+
+<nav>
+  <div class="wrap">
+    <button data-go="home" class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/></svg>الرئيسية</button>
+    <button data-go="plan"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/></svg>الخطة</button>
+    <button data-go="meals"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 3v8a3 3 0 0 0 6 0V3M7 11v10M17 3c-1.7 0-3 2-3 5s1.3 4 3 4 3-1 3-4-1.3-5-3-5zM17 12v9"/></svg>الأكلات</button>
+    <button data-go="money"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/></svg>المصروف</button>
+    <button data-go="alerts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>التنبيهات</button>
+  </div>
+</nav>
+<div class="toast"><div id="toast"></div></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY="betna.v1";
+  var D={meals:[],plan:{},budget:{},spend:[],people:[],times:[]};
+
+  /* ---- Store: النهاردة محلي. بعد الربط بالسيرفر تتغير دالتين بس هنا ---- */
+  var Store={
+    load:function(){ try{var r=localStorage.getItem(KEY); if(r){var o=JSON.parse(r); for(var k in D) if(o[k]!=null) D[k]=o[k];}}catch(e){} },
+    save:function(){ try{localStorage.setItem(KEY,JSON.stringify(D));}catch(e){} }
+  };
+  Store.load();
+
+  var $=function(s){return document.querySelector(s)};
+  var uid=function(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)};
+  var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+  var num=function(n){return (Math.round(Number(n)*100)/100).toLocaleString("en-US")};
+  var DAYS=["الأحد","الاتنين","التلات","الأربع","الخميس","الجمعة","السبت"];
+  var MON=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  function today(){return iso(new Date())}
+  function tomorrow(){var d=new Date();d.setDate(d.getDate()+1);return iso(d)}
+  function nice(s){var p=s.split("-");var d=new Date(+p[0],+p[1]-1,+p[2]);return DAYS[d.getDay()]+" "+(+p[2])+" "+MON[d.getMonth()]}
+  function curMon(){return today().slice(0,7)}
+
+  var T;
+  function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(T);T=setTimeout(function(){t.classList.remove("on")},1700)}
+
+  /* ================= HOME ================= */
+  function budgetOf(m){
+    var b=D.budget[m]||{};
+    var base=Number(b.total||0), car=Number(b.carry||0);
+    var sp=D.spend.filter(function(s){return s.month===m}).reduce(function(a,s){return a+Number(s.amount||0)},0);
+    return {base:base,carry:car,total:base+car,spent:sp,left:base+car-sp,isSet:b.total!=null};
+  }
+  function monShift(m,n){var y=+m.slice(0,4),x=+m.slice(5,7)-1+n;y+=Math.floor(x/12);x=((x%12)+12)%12;return y+"-"+String(x+1).padStart(2,"0")}
+  function monName(m){return MON[+m.slice(5,7)-1]+" "+m.slice(0,4)}
+  function barColor(p){
+    p=Math.max(0,Math.min(100,p));
+    var h=120-1.2*p;                       /* 120 أخضر ← 60 أصفر ← 0 أحمر */
+    var l=46+6*Math.exp(-Math.pow((h-62)/26,2));  /* نوّر الأصفر شوية */
+    return "hsl("+h.toFixed(0)+",72%,"+l.toFixed(0)+"%)";
+  }
+  function allMons(){
+    var s={}; Object.keys(D.budget).forEach(function(k){s[k]=1});
+    D.spend.forEach(function(x){if(x.month)s[x.month]=1});
+    return Object.keys(s).sort().reverse();
+  }
+  function nextPlan(){
+    var keys=Object.keys(D.plan).filter(function(k){return k>=today()}).sort();
+    return keys.length?{date:keys[0],p:D.plan[keys[0]]}:null;
+  }
+  function renderHome(){
+    var np=nextPlan(), h=$("#heroBox");
+    if(!np){
+      h.innerHTML='<div class="empty" style="padding:10px 0">لسه مفيش أكل محدد.<br><button class="btn sm" data-go="plan" style="margin-top:11px">حدد أكل بكرة</button></div>';
+    }else{
+      var p=np.p, miss=(p.need||[]).filter(function(n){return !n.have}), have=(p.need||[]).filter(function(n){return n.have});
+      var lis=miss.map(function(n){return '<li>'+esc(n.n)+(n.q?' — '+esc(n.q):'')+'</li>'}).join("")
+             + have.map(function(n){return '<li class="have">'+esc(n.n)+' ✓</li>'}).join("");
+      h.innerHTML='<div class="day">'+(np.date===today()?"النهاردة":np.date===tomorrow()?"بكرة":nice(np.date))+'</div>'
+        +'<div class="dish">'+esc(p.name||"—")+'</div>'
+        +'<div class="who">'+(p.by?"حددها "+esc(p.by):"&nbsp;")+(p.note?" · "+esc(p.note):"")+'</div>'
+        +(lis?'<div class="need"><h3>'+(miss.length?"الناقص من البيت ("+miss.length+")":"كل حاجة موجودة 🎉")+'</h3><ul>'+lis+'</ul></div>':'');
+    }
+    var b=budgetOf(curMon()), pct=b.total>0?Math.min(100,b.spent/b.total*100):0;
+    $("#monBox").innerHTML=
+      '<div class="card"><b>'+num(b.total)+'</b><span>نزل أول الشهر</span></div>'+
+      '<div class="card"><b style="color:var(--acc)">'+num(b.spent)+'</b><span>اتصرف</span></div>'+
+      '<div class="card"><b style="color:'+(b.left<0?"var(--acc)":"var(--ok)")+'">'+num(b.left)+'</b><span>فاضل</span></div>';
+    renderMsg(np,b,pct);
+  }
+  function msgText(){
+    var np=nextPlan(), b=budgetOf(curMon());
+    if(!np) return "لسه مفيش أكل محدد لبكرة — افتح الأبليكيشن وحدده.";
+    var p=np.p, miss=(p.need||[]).filter(function(n){return !n.have});
+    var when=np.date===today()?"النهاردة":np.date===tomorrow()?"بكرة":nice(np.date);
+    var L=[];
+    L.push("🍽️ أكل "+when+" ("+nice(np.date)+"): "+(p.name||"—"));
+    if(miss.length){
+      L.push("");
+      L.push("🛒 الناقص من البيت:");
+      miss.forEach(function(n){L.push("• "+n.n+(n.q?" — "+n.q:""))});
+    }else{
+      L.push("");
+      L.push("✅ كل حاجة موجودة، مش ناقص حاجة.");
+    }
+    if(p.note){L.push("");L.push("📝 "+p.note)}
+    if(b.total>0){L.push("");L.push("💰 فاضل من مصروف الشهر: "+num(b.left)+" ج")}
+    if(p.by){L.push("");L.push("— حددها "+p.by)}
+    return L.join("\n");
+  }
+  function renderMsg(){ $("#msgOut").textContent=msgText(); }
+
+  $("#copyMsg").onclick=function(){
+    var t=msgText();
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){toast("اتنسخت ✓")},function(){toast("منفعش — اعمل تحديد بإيدك")});
+    }else toast("منفعش — اعمل تحديد بإيدك");
+  };
+  $("#waOpen").onclick=function(){
+    var a=document.createElement("a");
+    a.href="https://wa.me/?text="+encodeURIComponent(msgText());
+    a.target="_blank"; a.rel="noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  /* ================= MEALS ================= */
+  function ingRows(n){
+    var box=$("#ingList"); box.innerHTML="";
+    for(var i=0;i<(n||2);i++) addIngRow();
+  }
+  function addIngRow(nm,q){
+    var d=document.createElement("div"); d.className="ingrow";
+    d.innerHTML='<input class="in i-n" placeholder="المكوّن" style="flex:1.6"><input class="in i-q" placeholder="الكمية" style="flex:1"><button class="x" type="button">✕</button>';
+    if(nm) d.querySelector(".i-n").value=nm;
+    if(q) d.querySelector(".i-q").value=q;
+    d.querySelector(".x").onclick=function(){d.remove()};
+    $("#ingList").appendChild(d);
+  }
+  $("#addIng").onclick=function(){addIngRow()};
+  $("#saveMeal").onclick=function(){
+    var nm=$("#mName").value.trim();
+    if(!nm){toast("اكتب اسم الأكلة");return}
+    var ing=[];
+    Array.prototype.forEach.call($("#ingList").children,function(r){
+      var a=r.querySelector(".i-n").value.trim(), b=r.querySelector(".i-q").value.trim();
+      if(a) ing.push({n:a,q:b});
+    });
+    D.meals.push({id:uid(),name:nm,ing:ing});
+    Store.save(); $("#mName").value=""; ingRows(2); renderMeals(); renderPlanChips(); toast("اتحفظت ✓");
+  };
+  function renderMeals(){
+    $("#mealCount").textContent=D.meals.length?D.meals.length+" أكلة":"";
+    var b=$("#mealsBox");
+    if(!D.meals.length){b.innerHTML='<div class="card empty">مفيش أكلات لسه. ضيف اللي بتاكلوه عادة — وبعد كده تختار منها بضغطة.</div>';return}
+    b.innerHTML=D.meals.map(function(m){
+      return '<div class="card meal"><div class="t"><b>'+esc(m.name)+'</b><button class="x" data-del="'+m.id+'">✕</button></div>'
+        +'<div class="ing">'+(m.ing.length?m.ing.map(function(i){return esc(i.n)+(i.q?" ("+esc(i.q)+")":"")}).join(" · "):"بدون مكونات محددة")+'</div></div>';
+    }).join("");
+    Array.prototype.forEach.call(b.querySelectorAll("[data-del]"),function(x){
+      x.onclick=function(){D.meals=D.meals.filter(function(m){return m.id!==x.dataset.del});Store.save();renderMeals();renderPlanChips();toast("اتشالت")};
+    });
+  }
+  $("#seedBtn").onclick=function(){
+    if(D.meals.length&&!confirmLess()) return;
+    [["محشي كرنب",[["كرنب","2 كيلو"],["أرز","كيلو"],["لحمة مفرومة","نص كيلو"],["شوربة","—"]]],
+     ["ملوخية بالفراخ",[["ملوخية","باكت"],["فراخ","دجاجة"],["توم","راس"],["أرز","نص كيلو"]]],
+     ["بامية بلحمة",[["بامية","كيلو"],["لحمة","نص كيلو"],["طماطم","كيلو"]]],
+     ["مكرونة بشاميل",[["مكرونة","باكتين"],["لبن","لتر"],["لحمة مفرومة","نص كيلو"],["جبنة","250 جرام"]]],
+     ["كشري",[["عدس","نص كيلو"],["أرز","نص كيلو"],["مكرونة","باكت"],["بصل","نص كيلو"],["طماطم","كيلو"]]]
+    ].forEach(function(m){
+      if(!D.meals.some(function(x){return x.name===m[0]}))
+        D.meals.push({id:uid(),name:m[0],ing:m[1].map(function(i){return {n:i[0],q:i[1]}})});
+    });
+    Store.save(); renderMeals(); renderPlanChips(); toast("اتضافت أكلات مثال");
+  };
+  function confirmLess(){return true}
+
+  /* ================= PLAN ================= */
+  var pSel=null, pNeeds=[];
+  function renderPlanChips(){
+    var c=$("#pChips");
+    if(!D.meals.length){c.innerHTML='<span class="mut" style="font-size:12.5px">مفيش أكلات محفوظة — ضيفها من تاب «الأكلات»، أو اكتب تحت على طول.</span>';return}
+    c.innerHTML=D.meals.map(function(m){return '<button class="chip'+(pSel===m.id?" on":"")+'" data-m="'+m.id+'">'+esc(m.name)+'</button>'}).join("");
+    Array.prototype.forEach.call(c.querySelectorAll("[data-m]"),function(b){
+      b.onclick=function(){
+        pSel=(pSel===b.dataset.m)?null:b.dataset.m;
+        $("#pCustom").value="";
+        var m=D.meals.find(function(x){return x.id===pSel});
+        pNeeds=m?m.ing.map(function(i){return {n:i.n,q:i.q,have:false}}):[];
+        renderPlanChips(); renderNeeds();
+      };
+    });
+  }
+  function renderNeeds(){
+    var b=$("#pNeeds");
+    if(!pNeeds.length){b.innerHTML='<p class="mut" style="font-size:12.5px;margin:0 0 8px">اختار أكلة فوق وهي هتجيب مكوناتها لوحدها، أو ضيف الناقص بإيدك تحت.</p>';return}
+    b.innerHTML=pNeeds.map(function(n,i){
+      return '<label class="chk'+(n.have?" yes":"")+'"><input type="checkbox" data-i="'+i+'"'+(n.have?" checked":"")+'><span>'+esc(n.n)+'</span>'+(n.q?'<em>'+esc(n.q)+'</em>':'<em></em>')+'<button class="x" type="button" data-rm="'+i+'">✕</button></label>';
+    }).join("");
+    Array.prototype.forEach.call(b.querySelectorAll("input[data-i]"),function(x){
+      x.onchange=function(){pNeeds[+x.dataset.i].have=x.checked;renderNeeds()};
+    });
+    Array.prototype.forEach.call(b.querySelectorAll("[data-rm]"),function(x){
+      x.onclick=function(e){e.preventDefault();pNeeds.splice(+x.dataset.rm,1);renderNeeds()};
+    });
+  }
+  $("#pExtraAdd").onclick=function(){
+    var v=$("#pExtra").value.trim(); if(!v){return}
+    pNeeds.push({n:v,q:"",have:false}); $("#pExtra").value=""; renderNeeds();
+  };
+  $("#pCustom").oninput=function(){ if(this.value.trim()){pSel=null;renderPlanChips()} };
+  $("#savePlan").onclick=function(){
+    var d=$("#pDate").value||tomorrow();
+    var m=D.meals.find(function(x){return x.id===pSel});
+    var nm=$("#pCustom").value.trim()||(m?m.name:"");
+    if(!nm){toast("اختار أكلة أو اكتبها");return}
+    D.plan[d]={name:nm,mealId:pSel||null,need:pNeeds.slice(),note:$("#pNote").value.trim(),by:$("#pBy").value.trim(),at:Date.now()};
+    Store.save();
+    pSel=null;pNeeds=[];$("#pCustom").value="";$("#pNote").value="";
+    renderPlanChips();renderNeeds();renderPlanList();renderHome();
+    toast("اتحفظت ✓ الرسالة جاهزة في الرئيسية");
+  };
+  function renderPlanList(){
+    var keys=Object.keys(D.plan).filter(function(k){return k>=today()}).sort();
+    var b=$("#planBox");
+    if(!keys.length){b.innerHTML='<div class="card empty">مفيش أيام محددة.</div>';return}
+    b.innerHTML=keys.map(function(k){
+      var p=D.plan[k], miss=(p.need||[]).filter(function(n){return !n.have}).length;
+      return '<div class="card meal"><div class="t"><b>'+esc(p.name)+'</b><button class="x" data-dp="'+k+'">✕</button></div>'
+        +'<div class="ing">'+nice(k)+(p.by?" · "+esc(p.by):"")+" · "+(miss?"ناقص "+miss+" حاجة":"مش ناقص حاجة")+'</div></div>';
+    }).join("");
+    Array.prototype.forEach.call(b.querySelectorAll("[data-dp]"),function(x){
+      x.onclick=function(){delete D.plan[x.dataset.dp];Store.save();renderPlanList();renderHome();toast("اتشالت")};
+    });
+  }
+
+  /* ================= MONEY ================= */
+  var viewMon=curMon();
+  $("#bSave").onclick=function(){
+    var v=Number($("#bTotal").value||0), c=D.budget[viewMon]||{};
+    D.budget[viewMon]={total:v,carry:Number(c.carry||0)}; Store.save(); renderMoney(); renderHome(); toast("اتثبت ✓");
+  };
+  $("#mPrev").onclick=function(){viewMon=monShift(viewMon,-1);renderMoney();window.scrollTo(0,0)};
+  $("#mNext").onclick=function(){if(viewMon<curMon()){viewMon=monShift(viewMon,1);renderMoney();window.scrollTo(0,0)}};
+  $("#sSave").onclick=function(){
+    var it=$("#sItem").value.trim(), a=Number($("#sAmt").value||0);
+    if(!it||!a){toast("اكتب الحاجة والمبلغ");return}
+    D.spend.unshift({id:uid(),month:curMon(),item:it,amount:a,by:$("#sBy").value.trim(),at:Date.now()});
+    Store.save(); $("#sItem").value="";$("#sAmt").value="";
+    viewMon=curMon(); renderMoney(); renderHome(); toast("اتخصم ✓");
+  };
+  function renderMoney(){
+    var m=viewMon, b=budgetOf(m), isCur=(m===curMon());
+    $("#monLbl").textContent=monName(m)+(isCur?" · الشهر الحالي":"");
+    $("#mNext").disabled=!(m<curMon());
+    $("#bLbl").textContent=isCur?"المبلغ اللي نزل أول الشهر":"مبلغ "+monName(m);
+    $("#bTotal").value=b.base||"";
+    var cb=$("#carryBox"); cb.innerHTML="";
+    var pm=monShift(m,-1), pb=budgetOf(pm);
+    if(isCur&&!b.isSet&&pb.isSet&&pb.left>0){
+      cb.innerHTML='<div class="carry">فاضل من '+esc(monName(pm))+': <b>'+num(pb.left)+' ج</b> — تضيفهم على الشهر ده؟'
+        +'<div class="row" style="margin-top:10px"><button class="btn ok sm" id="cYes">ضيفهم</button><button class="btn g sm" id="cNo">لأ، ابدأ من الصفر</button></div></div>';
+      $("#cYes").onclick=function(){
+        var c=D.budget[m]||{};
+        D.budget[m]={total:Number(c.total||0),carry:pb.left};
+        Store.save();renderMoney();renderHome();toast("اتضافوا ✓");
+      };
+      $("#cNo").onclick=function(){
+        D.budget[m]={total:0,carry:0};Store.save();renderMoney();toast("تمام");
+      };
+    }
+    var pct=b.total>0?Math.min(100,b.spent/b.total*100):0;
+    var bar=$("#bBar"); bar.style.width=pct+"%"; bar.className="";
+    bar.style.background=barColor(pct);
+    bar.style.transition="width .35s ease, background-color .35s ease";
+    $("#bTxt").textContent=b.total>0
+      ?("اتصرف "+num(b.spent)+" من "+num(b.total)+(b.carry?" (منهم "+num(b.carry)+" مرحّلة)":"")+" — فاضل "+num(b.left)+" ج ("+Math.round(100-pct)+"%)")
+      :(isCur?"ثبّت مبلغ الشهر الأول.":"مفيش مبلغ متسجل للشهر ده.");
+    $("#addT").style.display=isCur?"":"none";
+    $("#addBox").style.display=isCur?"":"none";
+    renderHist(m);
+    var sp=D.spend.filter(function(s){return s.month===m});
+    $("#spCount").textContent=sp.length?sp.length+" عملية":"";
+    var box=$("#spBox");
+    if(!sp.length){box.innerHTML='<div class="card empty">مفيش حاجة اتسجلت في '+esc(monName(m))+'.</div>';return}
+    box.innerHTML=sp.map(function(s){
+      var d=new Date(s.at);
+      return '<div class="card sp"><div><b>'+esc(s.item)+'</b><div class="meta">'+(s.by?esc(s.by)+" · ":"")+d.getDate()+" "+MON[d.getMonth()]+'</div></div><div class="amt">'+num(s.amount)+' ج</div><button class="x" data-ds="'+s.id+'">✕</button></div>';
+    }).join("");
+    Array.prototype.forEach.call(box.querySelectorAll("[data-ds]"),function(x){
+      x.onclick=function(){D.spend=D.spend.filter(function(s){return s.id!==x.dataset.ds});Store.save();renderMoney();renderHome();toast("اتشالت")};
+    });
+  }
+  function renderHist(m){
+    var others=allMons().filter(function(k){return k!==m}), hb=$("#histBox");
+    if(!others.length){hb.innerHTML='<div class="card empty">مفيش شهور تانية متسجلة لسه.</div>';return}
+    hb.innerHTML=others.map(function(k){
+      var x=budgetOf(k);
+      return '<div class="card hist" data-mon="'+k+'"><div><b>'+esc(monName(k))+'</b><div class="meta">اتصرف '+num(x.spent)+' من '+num(x.total)+'</div></div><div class="lf" style="color:'+(x.left<0?"var(--acc)":"var(--ok)")+'">'+num(x.left)+' ج</div></div>';
+    }).join("");
+    Array.prototype.forEach.call(hb.querySelectorAll("[data-mon]"),function(x){
+      x.onclick=function(){viewMon=x.dataset.mon;renderMoney();window.scrollTo(0,0)};
+    });
+  }
+
+  /* ================= ALERTS ================= */
+  $("#nSave").onclick=function(){
+    var n=$("#nName").value.trim(); if(!n){toast("اكتب الاسم");return}
+    D.people.push({id:uid(),name:n,phone:$("#nPhone").value.trim()});
+    Store.save(); $("#nName").value="";$("#nPhone").value=""; renderAlerts(); toast("اتضاف ✓");
+  };
+  $("#tAdd").onclick=function(){
+    var v=$("#tNew").value; if(!v)return;
+    if(D.times.indexOf(v)<0){D.times.push(v);D.times.sort();Store.save();renderAlerts();toast("اتضاف ✓")}
+  };
+  function renderAlerts(){
+    $("#perCount").textContent=D.people.length?D.people.length+" فرد":"";
+    var b=$("#perBox");
+    b.innerHTML=D.people.length?D.people.map(function(p){
+      return '<div class="card per"><div><b>'+esc(p.name)+'</b>'+(p.phone?'<div class="ph">'+esc(p.phone)+'</div>':'')+'</div><button class="x" style="margin-inline-start:auto" data-dper="'+p.id+'">✕</button></div>';
+    }).join(""):'<div class="card empty">ضيف أفراد البيت — دول اللي التنبيه هيوصلهم.</div>';
+    Array.prototype.forEach.call(b.querySelectorAll("[data-dper]"),function(x){
+      x.onclick=function(){D.people=D.people.filter(function(p){return p.id!==x.dataset.dper});Store.save();renderAlerts()};
+    });
+    $("#tmBox").innerHTML=D.times.length?D.times.map(function(t){
+      return '<span class="tm">'+esc(t)+' <button data-dt="'+esc(t)+'">✕</button></span>';
+    }).join(""):'<span class="mut" style="font-size:12.5px">مفيش مواعيد.</span>';
+    Array.prototype.forEach.call($("#tmBox").querySelectorAll("[data-dt]"),function(x){
+      x.onclick=function(){D.times=D.times.filter(function(t){return t!==x.dataset.dt});Store.save();renderAlerts()};
+    });
+  }
+  $("#expBtn").onclick=function(){
+    var t=JSON.stringify(D);
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(t).then(function(){toast("البيانات اتنسخت ✓")},function(){toast("منفعش")});
+    else toast("منفعش");
+  };
+  $("#impBtn").onclick=function(){
+    var box=$("#impBox");
+    if(box.style.display==="none"){box.style.display="block";toast("الزق البيانات واضغط تاني");return}
+    try{
+      var o=JSON.parse(box.value);
+      for(var k in D) if(o[k]!=null) D[k]=o[k];
+      Store.save(); box.value="";box.style.display="none"; renderAll(); toast("اترجعت ✓");
+    }catch(e){toast("البيانات مش مظبوطة")}
+  };
+
+  /* ================= NAV ================= */
+  function go(v){
+    Array.prototype.forEach.call(document.querySelectorAll(".view"),function(s){s.classList.toggle("on",s.id==="v-"+v)});
+    Array.prototype.forEach.call(document.querySelectorAll("nav button"),function(b){b.classList.toggle("on",b.dataset.go===v)});
+    if(location.hash.slice(1)!==v) location.hash=v;
+    window.scrollTo(0,0);
+  }
+  document.addEventListener("click",function(e){
+    var t=e.target.closest("[data-go]"); if(t) go(t.dataset.go);
+  });
+  window.addEventListener("hashchange",function(){
+    var h=location.hash.slice(1);
+    if(["home","plan","meals","money","alerts"].indexOf(h)>=0) go(h);
+  });
+
+  function renderAll(){renderMeals();renderPlanChips();renderNeeds();renderPlanList();renderMoney();renderAlerts();renderHome()}
+  $("#pDate").value=tomorrow();
+  ingRows(2);
+  renderAll();
+  var h0=location.hash.slice(1);
+  go(["home","plan","meals","money","alerts"].indexOf(h0)>=0?h0:"home");
+})();
+</script>
+</body>
+</html>
