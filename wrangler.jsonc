@@ -1,7 +1,16 @@
 {
   "name": "betna",
+  "main": "src/index.js",
   "compatibility_date": "2026-12-07",
   "assets": {
-    "directory": "./"
-  }
+    "directory": "./",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "betna",
+      "database_id": "a9a9216b-f22f-4ffb-a953-1c45f282e5af"
+    }
+  ]
 }
