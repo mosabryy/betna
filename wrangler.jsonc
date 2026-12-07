@@ -12,5 +12,11 @@
       "database_name": "betna",
       "database_id": "a9a9216b-f22f-4ffb-a953-1c45f282e5af"
     }
-  ]
+  ],
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "vars": {
+    "APP_URL": "https://betna.mosabry.workers.dev"
+  }
 }
